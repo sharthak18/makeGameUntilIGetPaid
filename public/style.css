@@ -1,41 +1,69 @@
 :root {
-    color-scheme: dark;
-    background: #050713;
-    font-family: Arial, sans-serif;
+  color-scheme: dark;
+  background: #050713;
+  font-family: Arial, sans-serif;
 }
 
 * {
-    box-sizing: border-box;
+  box-sizing: border-box;
 }
 
 html,
 body {
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    overflow: hidden;
-    background: #050713;
-    touch-action: none;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #050713;
+  touch-action: none;
 }
 
 #app {
-    display: flex;
-    width: 100%;
-    height: 100vh;
-    height: 100dvh;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 
 #game-container {
-    width: min(100vw, calc(100vh * 16 / 9));
-    width: min(100vw, calc(100dvh * 16 / 9));
-    aspect-ratio: 16 / 9;
+  width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
 }
 
 #game-container canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Portrait phones leave the 16:9 canvas only ~220px tall, which makes the in
+   game HUD unreadable. Ask for a rotation instead of shipping a cramped layout.
+
+   Deliberately not applied when embedded: portal iframes (Poki and friends) hand
+   the game a fixed 16:9 box inside a landscape page, so a phone that reports a
+   portrait *document* would otherwise get a prompt it can never clear. */
+#rotate-hint {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: #050713;
+  color: #9ebbd2;
+  font-size: 13px;
+  letter-spacing: 3px;
+  text-align: center;
+  line-height: 2;
+}
+
+@media (orientation: portrait) and (max-width: 640px) {
+  body:not(.embedded) #rotate-hint {
+    display: flex;
+  }
 }

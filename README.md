@@ -1,158 +1,77 @@
-# Phaser Vite TypeScript Template
+# ORBIT SHIFT
 
-This is a Phaser project template that uses Vite for bundling. It supports hot-reloading for quick development workflow, includes TypeScript support and scripts to generate production-ready builds.
+A small arcade survival game built with Phaser 3, TypeScript and Vite. You fly a ship around a planet on one of two orbital rings. Asteroids sweep along both rings, and you survive by switching lanes at the right moment while collecting energy cores for bonus points.
 
-**[This Template is also available as a JavaScript version.](https://github.com/phaserjs/template-vite)**
+Every visual is drawn procedurally at runtime — there are no sprite sheets — and all sound effects are synthesised with the Web Audio API.
 
-### Versions
+## Play
 
-This template has been updated for:
+| Input                         | Action                     |
+| ----------------------------- | -------------------------- |
+| `SPACE` / `↑` / tap / click   | Switch orbit ring          |
+| `M`                           | Mute or unmute audio       |
+| `ESC` (on the results screen) | Return to the title screen |
 
-- [Phaser 4](https://github.com/phaserjs/phaser)
-- [Vite 6.3.1](https://github.com/vitejs/vite)
-- [TypeScript 5.7.2](https://github.com/microsoft/TypeScript)
+The game is tuned for landscape. Portrait phones show a short "rotate your device" prompt rather than a cramped play area.
 
-![screenshot](screenshot.png)
+## How scoring works
 
-## Requirements
+- You earn **1 point** for every 100 ms survived.
+- Each **energy core** collected is worth **25 bonus points**.
+- Difficulty ramps over the first **two minutes**: orbital speed climbs from 0.72 to about 1.47 rad/s, hazards grow slightly, and the gap between hazards narrows from 1.5 to 0.85 rad (roughly a 0.6 s reaction window at full speed).
+- Your best score is saved to `localStorage`, alongside your mute preference.
 
-[Node.js](https://nodejs.org) is required to install dependencies and run scripts via `npm`.
+A typical first run lasts a handful of seconds. With clean reactions the ramp does not stall out — measured with a bot limited to a human-like 0.62 rad reaction window and 180 ms of input lag, runs end around the 85 second mark at roughly 1,300 points.
 
-## Available Commands
+## Project structure
 
-| Command | Description |
-|---------|-------------|
-| `npm install` | Install project dependencies |
-| `npm run dev` | Launch a development web server |
-| `npm run build` | Create a production build in the `dist` folder |
-| `npm run dev-nolog` | Launch a development web server without sending anonymous data (see "About log.js" below) |
-| `npm run build-nolog` | Create a production build in the `dist` folder without sending anonymous data (see "About log.js" below) |
+| Path                          | Description                                                                 |
+| ----------------------------- | --------------------------------------------------------------------------- |
+| `index.html`                  | Page shell containing the game container.                                   |
+| `public/style.css`            | Layout, letterboxing and the portrait rotate prompt.                        |
+| `src/main.ts`                 | Application bootstrap.                                                      |
+| `src/game/main.ts`            | Game configuration and scene registration.                                  |
+| `src/game/art.ts`             | Procedural art helpers (starfield, nebula, planet, ship) and a seeded PRNG. |
+| `src/game/systems/Storage.ts` | Guarded `localStorage` access for best score and mute state.                |
+| `src/game/systems/Sound.ts`   | Web Audio sound effect synthesis.                                           |
+| `src/game/systems/Poki.ts`    | Poki SDK adapter with a safe no-op fallback for non-Poki hosts.             |
+| `src/game/scenes`             | `Boot`, `Preloader`, `MainMenu`, `Game`, `GameOver`.                        |
 
-## Writing Code
+## Available commands
 
-After cloning the repo, run `npm install` from your project directory. Then, you can start the local development server by running `npm run dev`.
+| Command               | Description                                                |
+| --------------------- | ---------------------------------------------------------- |
+| `npm install`         | Install project dependencies                               |
+| `npm run dev`         | Launch a development web server on `http://localhost:8080` |
+| `npm run build`       | Create a production build in the `dist` folder             |
+| `npm run preview`     | Serve the built `dist` folder locally for a final check    |
 
-The local development server runs on `http://localhost:8080` by default. Please see the Vite documentation if you wish to change this, or add SSL support.
+## Deploying
 
-Once the server is running you can edit any of the files in the `src` folder. Vite will automatically recompile your code and then reload the browser.
+Run `npm run build` and upload the **entire contents** of the `dist` folder to a public web server. The build uses a relative `base`, so it also works from a subdirectory.
 
-## Template Project Structure
+## Portal / Poki integration
 
-We have provided a default project structure to get you started. This is as follows:
+The game is wired for [Poki](https://poki.com) but runs identically without the SDK, so there is a single build for every host.
 
-## Template Project Structure
+| Hook | Where it fires |
+|------|----------------|
+| `Poki.init()` | `Boot` scene, before any other scene starts |
+| `gameLoadingFinished()` | `MainMenu.create()`, once the title screen is interactive |
+| `gameplayStart()` | `Game.create()`, when the run begins |
+| `gameplayStop()` | `Game.die()`, before any ad break |
+| `commercialBreak()` | `GameOver.create()`, between runs |
 
-We have provided a default project structure to get you started:
+Behaviour notes:
 
-| Path                         | Description                                                |
-|------------------------------|------------------------------------------------------------|
-| `index.html`                 | A basic HTML page to contain the game.                     |
-| `public/assets`              | Game sprites, audio, etc. Served directly at runtime.      |
-| `public/style.css`           | Global layout styles.                                      |
-| `src/main.ts`                | Application bootstrap.                                     |
-| `src/game`                   | Folder containing the game code.                           |
-| `src/game/main.ts`           | Game entry point: configures and starts the game.          |
-| `src/game/scenes`            | Folder with all Phaser game scenes.                        | 
+- The SDK script is **only injected on a real host**. On `localhost` (or with `?poki=0`) it is skipped entirely, so local development never makes a network call to the CDN.
+- Force the SDK on a staging host with `?poki=1` to test against the real Poki build.
+- Every hook is wrapped and the script load has a 4 second timeout, so a blocked or slow CDN can never stall the boot sequence or trap the player.
+- While a commercial break is running, the results screen ignores input, so a key press cannot skip or double-fire the ad.
+- The portrait "rotate your device" prompt is suppressed inside an iframe, because portals hand the game a fixed 16:9 box on a landscape page.
 
+The build makes **no third-party requests**: the template's `log.js` telemetry and its unused `bg.png` / `logo.png` assets have been removed. Shipped payload is about **317 KB gzipped**.
 
-## Handling Assets
+## Licence
 
-Vite supports loading assets via JavaScript module `import` statements.
-
-This template provides support for both embedding assets and also loading them from a static folder. To embed an asset, you can import it at the top of the JavaScript file you are using it in:
-
-```js
-import logoImg from './assets/logo.png'
-```
-
-To load static files such as audio files, videos, etc place them into the `public/assets` folder. Then you can use this path in the Loader calls within Phaser:
-
-```js
-preload ()
-{
-    //  This is an example of an imported bundled image.
-    //  Remember to import it at the top of this file
-    this.load.image('logo', logoImg);
-
-    //  This is an example of loading a static image
-    //  from the public/assets folder:
-    this.load.image('background', 'assets/bg.png');
-}
-```
-
-When you issue the `npm run build` command, all static assets are automatically copied to the `dist/assets` folder.
-
-## Deploying to Production
-
-After you run the `npm run build` command, your code will be built into a single bundle and saved to the `dist` folder, along with any other assets your project imported, or stored in the public assets folder.
-
-In order to deploy your game, you will need to upload *all* of the contents of the `dist` folder to a public facing web server.
-
-## Customizing the Template
-
-### Vite
-
-If you want to customize your build, such as adding plugin (i.e. for loading CSS or fonts), you can modify the `vite/config.*.mjs` file for cross-project changes, or you can modify and/or create new configuration files and target them in specific npm tasks inside of `package.json`. Please see the [Vite documentation](https://vitejs.dev/) for more information.
-
-## About log.js
-
-If you inspect our node scripts you will see there is a file called `log.js`. This file makes a single silent API call to a domain called `gryzor.co`. This domain is owned by Phaser Studio Inc. The domain name is a homage to one of our favorite retro games.
-
-We send the following 3 pieces of data to this API: The name of the template being used (vue, react, etc). If the build was 'dev' or 'prod' and finally the version of Phaser being used.
-
-At no point is any personal data collected or sent. We don't know about your project files, device, browser or anything else. Feel free to inspect the `log.js` file to confirm this.
-
-Why do we do this? Because being open source means we have no visible metrics about which of our templates are being used. We work hard to maintain a large and diverse set of templates for Phaser developers and this is our small anonymous way to determine if that work is actually paying off, or not. In short, it helps us ensure we're building the tools for you.
-
-However, if you don't want to send any data, you can use these commands instead:
-
-Dev:
-
-```bash
-npm run dev-nolog
-```
-
-Build:
-
-```bash
-npm run build-nolog
-```
-
-Or, to disable the log entirely, simply delete the file `log.js` and remove the call to it in the `scripts` section of `package.json`:
-
-Before:
-
-```json
-"scripts": {
-    "dev": "node log.js dev & dev-template-script",
-    "build": "node log.js build & build-template-script"
-},
-```
-
-After:
-
-```json
-"scripts": {
-    "dev": "dev-template-script",
-    "build": "build-template-script"
-},
-```
-
-Either of these will stop `log.js` from running. If you do decide to do this, please could you at least join our Discord and tell us which template you're using! Or send us a quick email. Either will be super-helpful, thank you.
-
-## Join the Phaser Community!
-
-We love to see what developers like you create with Phaser! It really motivates us to keep improving. So please join our community and show-off your work 😄
-
-**Visit:** The [Phaser website](https://phaser.io) and follow on [Phaser Twitter](https://twitter.com/phaser_)<br />
-**Play:** Some of the amazing games [#madewithphaser](https://twitter.com/search?q=%23madewithphaser&src=typed_query&f=live)<br />
-**Learn:** [API Docs](https://newdocs.phaser.io), [Support Forum](https://phaser.discourse.group/) and [StackOverflow](https://stackoverflow.com/questions/tagged/phaser-framework)<br />
-**Discord:** Join us on [Discord](https://discord.gg/phaser)<br />
-**Code:** 2000+ [Examples](https://labs.phaser.io)<br />
-**Read:** The [Phaser World](https://phaser.io/community/newsletter) Newsletter<br />
-
-Created by [Phaser Studio](mailto:support@phaser.io). Powered by coffee, anime, pixels and love.
-
-The Phaser logo and characters are &copy; 2011 - 2025 Phaser Studio Inc.
-
-All rights reserved.
+MIT. The Phaser logo and characters are © Phaser Studio Inc.
